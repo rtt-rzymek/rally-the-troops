@@ -61,6 +61,7 @@ for (let file of input) {
 	db.exec("begin")
 
 	game.setup.options = JSON.stringify(game.setup.options)
+	game.setup.player_count ??= game.players.length
 
 	function find_user(name) {
 		return select_user.get(name) || 1
