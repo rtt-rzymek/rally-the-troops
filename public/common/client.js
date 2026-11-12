@@ -1048,6 +1048,8 @@ function send_action(verb, noun, extra) {
 }
 
 function confirm_send_action(verb, noun, message) {
+	if (typeof message === "function")
+		message = message()
 	if (window.confirm(message))
 		send_action(verb, noun)
 }
