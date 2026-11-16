@@ -339,6 +339,7 @@ menu {
 	list-style: none;
 	border: 1px solid black;
 	background-color: white;
+	white-space: nowrap;
 	z-index: 500;
 }
 
