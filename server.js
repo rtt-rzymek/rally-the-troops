@@ -4315,10 +4315,6 @@ function put_new_state(title_id, game_id, state, old_active, role, action, args,
 		if (is_rollback)
 			delete_snaps_after_rollback(game_id, state.log.length)
 
-		if (game_clients[game_id])
-			for (let other of game_clients[game_id])
-				send_state(other, state)
-
 		if (!dont_snap(RULES[title_id], state, old_active))
 			put_snap(game_id, replay_id, state)
 
@@ -4344,6 +4340,10 @@ function put_new_state(title_id, game_id, state, old_active, role, action, args,
 			send_game_finished_notification_to_offline_users(game_id, state.result)
 		else
 			send_your_turn_notification_to_offline_users(game_id, old_active, state.active)
+
+		if (game_clients[game_id])
+			for (let other of game_clients[game_id])
+				send_state(other, state)
 
 		SQL_COMMIT.run()
 	} finally {
