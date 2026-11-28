@@ -1,6 +1,9 @@
-# Utility Library
+# Library
 
-The common framework.js file defines many useful functions.
+The first half of runtime.js file is a library of useful reusable functions that are
+not tied to any particular game state management implementation.
+
+The second half of the file contains a [runtime](runtime.md) for building and managing the game state and logic.
 
 Some of these are optimized versions of common Javascript functions,
 that are simpler and faster because they do less.
@@ -16,7 +19,6 @@ Likewise, array_delete_item is faster than using array.filter.
 
 	function object_copy(original)
 		Make a deep copy of an object without cycles.
-
 
 ## Array functions
 
@@ -34,6 +36,12 @@ Likewise, array_delete_item is faster than using array.filter.
 
 	function array_insert_pair(array, index, a, b)
 		Insert two items a and b at the index.
+
+	function array_iota(first, last)
+		Create a new array with sequential integers.
+
+	function array_count(array, pred)
+		Count number of items where pred(item) returns true.
 
 ## Set functions
 
@@ -54,6 +62,12 @@ To use an array as a set this way, we provide these functions.
 
 	function set_toggle(set, item)
 		Toggle the presence of an item in the set.
+
+	function set_difference(a, b)
+		Return new set with all items in set a and not in set b.
+
+	function set_intersect(a, b)
+		Return new set with all items in set a and in set b.
 
 ## Map functions
 
@@ -79,6 +93,15 @@ sorted on the key value.
 	function map_for_each(map, fun)
 		Iterate over each entry calling fun(key, value)
 
+	function map_filter(map, pred)
+		Remove entries from map where pred(key, value) returns false.
+
+	function map_count(map, pred)
+		Count number of entries where pred(key, value) returns true.
+
+	function map_some(map, pred)
+		Return true if there exists at least one entry where pred(key, value) returns true.
+
 ## Group By
 
 The Object.groupBy function in standard Javascript is implemented here for both
@@ -87,37 +110,7 @@ Objects and our "arrays as map" representation.
 	function object_group_by(items, callback)
 	function map_group_by(items, callback)
 
-## Game functions
-
-These functions affect the game state.
-
-	function log(s)
-
-View functions:
-
-	function prompt(s)
-	function button(action, enabled = true)
-	function action(action, argument)
-
-State transitions:
-
-	function call_or_goto(pred, name, env)
-	function call(name, env)
-	function goto(name, env)
-	function end(result)
-
-Ending a game:
-
-	function finish(result, message)
-
-## Undo stack handling
-
-	function clear_undo()
-	function push_undo()
-	function pop_undo()
-
 ## Random number generator
 
 	function random(range)
 	function shuffle(list)
-
