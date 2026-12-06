@@ -4066,7 +4066,7 @@ function preview_match_incidence(v, rounds) {
 	var i, k, m
 	var incidence = []
 	for (i = 0; i < v; ++i)
-		incidence[i] = new Array(v).fill(0)
+		incidence[i] = Array(v).fill(0)
 	for (m of rounds.flat()) {
 		for (i = 0; i < m.length; ++i) {
 			for (k = i+1; k < m.length; ++k) {
@@ -4081,7 +4081,7 @@ function preview_match_incidence(v, rounds) {
 function preview_match_concurrency(v, rounds) {
 	var concurrency = []
 	for (var r of rounds) {
-		var row = new Array(v).fill(0)
+		var row = Array(v).fill(0)
 		for (var m of r)
 			for (var p of m)
 				row[p]++
@@ -4094,7 +4094,7 @@ function preview_match_repeats(v, k, rounds) {
 	var i, m
 	var repeats = []
 	for (i = 0; i < k; ++i)
-		repeats[i] = new Array(v).fill(0)
+		repeats[i] = Array(v).fill(0)
 	for (m of rounds.flat())
 		for (i = 0; i < m.length; ++i)
 			repeats[i][m[i]]++
@@ -4108,8 +4108,8 @@ app.get("/tm/edit/:seed_name", must_be_administrator, function (req, res) {
 		return res.status(404).send("Tournament seed not found.")
 	var preview, number_preview, incidence, concurrency, repeats
 	try {
-		number_preview = make_rounds(seed, new Array(seed.pool_size).fill(0).map((_,i)=>i))
-		preview = make_rounds(seed, new Array(seed.pool_size).fill(0).map((_,i)=>String.fromCharCode(65+i)))
+		number_preview = make_rounds(seed, Array(seed.pool_size).fill(0).map((_,i)=>i))
+		preview = make_rounds(seed, Array(seed.pool_size).fill(0).map((_,i)=>String.fromCharCode(65+i)))
 		var n = preview.flat().flat().join("").match(/A/g).length
 		if (n !== seed.match_count)
 			throw new Error("match count mismatch (should be " + n + ")")
