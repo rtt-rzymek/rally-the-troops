@@ -14,7 +14,7 @@ block body
 
 	else
 
-		h1= thread.subject
+		h1!= thread.html_subject
 
 		if posts.length > 20
 			p

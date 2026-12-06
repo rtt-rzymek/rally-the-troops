@@ -1328,6 +1328,12 @@ function show_forum_page(req, res, page) {
 	})
 }
 
+function linkify_subject(text) {
+	text = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+	text = text.replace(/\(#(\d+)\)/g, `<a href="/join/$1">#$1</a>`)
+	return text
+}
+
 function linkify_post(text) {
 	text = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 	text = text.replace(/https?:\/\/\S+/g, (match) => {
@@ -1335,6 +1341,7 @@ function linkify_post(text) {
 			return `<a href="${match}"><img src="${match}"></a>`
 		return `<a href="${match}">${match}</a>`
 	})
+	// text = text.replace(/#(\d+)/g, `<a href="/join/$1">#$1</a>`)
 	return text
 }
 
@@ -1352,6 +1359,7 @@ app.get("/forum/thread/:thread_id", function (req, res) {
 	let posts = FORUM_LIST_POSTS.all(thread_id)
 	if (!thread)
 		return res.status(404).send("Invalid thread ID.")
+	thread.html_subject = linkify_subject(thread.subject)
 	for (let i = 0; i < posts.length; ++i) {
 		posts[i].body = linkify_post(posts[i].body)
 		posts[i].edited = posts[i].mtime !== posts[i].ctime
@@ -1404,6 +1412,30 @@ app.post("/forum/post", must_be_verified, function (req, res) {
 	let body = req.body.body
 	if (subject.length === 0)
 		subject = "Untitled"
+	let thread_id = FORUM_NEW_THREAD.run(user_id, subject).lastInsertRowid
+	FORUM_NEW_POST.run(thread_id, user_id, body, 0)
+	res.redirect("/forum/thread/" + thread_id)
+})
+
+app.get("/forum/post-bug/:game_id", must_be_verified, function (req, res) {
+	var game_id = parseInt(req.params.game_id)
+	if (!game_id)
+		return res.redirect("/forum/post")
+	var title_id = SQL_SELECT_GAME_TITLE.get(game_id)
+	if (!title_id)
+		return res.redirect("/forum/post")
+	res.render("forum_post_bug.pug", { title_id, game_id })
+})
+
+app.post("/forum/post-bug", must_be_verified, function (req, res) {
+	let user_id = req.user.user_id
+	let game_id = parseInt(req.body.game_id)
+	let subject = req.body.subject.trim()
+	let body = req.body.body
+	let title_name = TITLE_NAME[SQL_SELECT_GAME_TITLE.get(game_id)]
+	if (subject.length === 0)
+		subject = "Bug report"
+	subject = title_name + ": " + subject + " (#" + game_id + ")"
 	let thread_id = FORUM_NEW_THREAD.run(user_id, subject).lastInsertRowid
 	FORUM_NEW_POST.run(thread_id, user_id, body, 0)
 	res.redirect("/forum/thread/" + thread_id)
@@ -2381,6 +2413,7 @@ app.get("/join/:game_id", must_be_logged_in, function (req, res) {
 		may_start: user_may_start(req.user, game, players),
 		may_delete: user_may_delete(req.user, game, players),
 		may_rewind: user_may_rewind(req.user, game, players),
+		may_debug: may_debug_game(req.user, game),
 		rewind
 	})
 })
@@ -2563,19 +2596,15 @@ function start_game(game) {
 }
 
 function may_debug_game(user, game) {
-	if (game.status < 1)
-		return false
-	if (game.status > 1)
-		return true
 	return user && (user.is_admin || SQL_SELECT_USER_MAY_DEBUG.get(user.user_id, game.title_id))
 }
 
 app.get("/api/replay/:game_id", must_be_logged_in, function (req, res) {
 	let game_id = req.params.game_id | 0
 	let game = SQL_SELECT_GAME.get(game_id)
-	if (!game)
+	if (!game || game.status < 1)
 		return res.status(404).send("Invalid game ID.")
-	if (!may_debug_game(req.user, game))
+	if (game.status === 1 && !may_debug_game(req.user, game))
 		return res.status(401).send("Not authorized to debug.")
 	res.setHeader("Content-Disposition", `attachment; filename="replay-${game_id}.json"`)
 	if (ENABLE_ARCHIVE) {
@@ -2588,9 +2617,9 @@ app.get("/api/replay/:game_id", must_be_logged_in, function (req, res) {
 app.get("/api/export/:game_id", must_be_logged_in, function (req, res) {
 	let game_id = req.params.game_id | 0
 	let game = SQL_SELECT_GAME.get(game_id)
-	if (!game)
+	if (!game || game.status < 1)
 		return res.status(404).send("Invalid game ID.")
-	if (!may_debug_game(req.user, game))
+	if (game.status === 1 && !may_debug_game(req.user, game))
 		return res.status(401).send("Not authorized to debug.")
 	res.setHeader("Content-Disposition", `attachment; filename="${game.title_id}-${game_id}.json"`)
 	if (ENABLE_ARCHIVE) {

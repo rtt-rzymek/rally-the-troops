@@ -169,6 +169,15 @@ html
 				if may_start
 					button(onclick="game_start()") Start
 
+			if ENABLE_FORUM
+				if players.some(p => p.user_id === user.user_id)
+					p
+						a(href="/forum/post-bug/" + game.game_id) Report a bug
+
+			if may_debug
+				p
+					a(href="/api/export/" + game.game_id) Export game...
+
 			if user
 				dialog(id="invite")
 					div Invite a friend:
