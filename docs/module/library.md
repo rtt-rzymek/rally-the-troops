@@ -22,6 +22,17 @@ Likewise, array_delete_item is faster than using array.filter.
 
 ## Array functions
 
+	function new_array_iota(first, last)
+		Create a new array filled with sequential integers.
+
+	function new_array_fill(length, value)
+		Create a new array and fill it with a value.
+		If value is a function, it will be called for each
+		element using the index as its single argument.
+
+	function array_count(array, pred)
+		Count number of items where pred(item) returns true.
+
 	function array_delete(array, index)
 		Delete the item at index.
 
@@ -36,12 +47,6 @@ Likewise, array_delete_item is faster than using array.filter.
 
 	function array_insert_pair(array, index, a, b)
 		Insert two items a and b at the index.
-
-	function array_iota(first, last)
-		Create a new array with sequential integers.
-
-	function array_count(array, pred)
-		Count number of items where pred(item) returns true.
 
 ## Set functions
 
