@@ -1,9 +1,10 @@
 # Library
 
-The first half of runtime.js file is a library of useful reusable functions that are
+Part library.js file is a collection of useful reusable functions that are
 not tied to any particular game state management implementation.
 
-The second half of the file contains a [runtime](runtime.md) for building and managing the game state and logic.
+The other half of the file contains a [runtime](runtime.md) for building and
+managing the game state and logic.
 
 Some of these are optimized versions of common Javascript functions,
 that are simpler and faster because they do less.
@@ -13,7 +14,8 @@ is remove an item from the array. Splice also creates a new array with the delet
 and returns it; and since we usually don't need that it's better to use the simpler function
 defined here.
 
-Likewise, array_delete_item is faster than using array.filter.
+Likewise, array_delete_item is faster than using array.filter because it works in-place
+and doesn't need to make a copy of the array.
 
 ## Object functions
 

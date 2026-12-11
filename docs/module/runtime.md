@@ -1,6 +1,6 @@
 # Runtime
 
-The second half of runtime.js includes a runtime to manage the game state and logic.
+Part of library.js includes a runtime to manage the game state and logic.
 
 There's also a simple [scripting](script.md) language that ties in with the runtime that can be used
 to thread together interactive states.
