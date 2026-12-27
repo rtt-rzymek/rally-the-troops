@@ -53,20 +53,16 @@ function snapshot(state) {
 	return snap
 }
 
+function copy_active(active) {
+	return Array.isArray(active) ? active.slice() : active
+}
+
 function is_nobody_active(active) {
 	return !active || active === "None"
 }
 
 function is_multi_active(active) {
-	if (!active)
-		return false
-	if (Array.isArray(active))
-		return true
-	return active === "Both" || active.includes(",")
-}
-
-function is_changed_active(old_active, new_active) {
-	return String(old_active) !== String(new_active)
+	return Array.isArray(active)
 }
 
 function is_valid_action(rules, state, role, verb, noun) {
@@ -81,15 +77,23 @@ function is_valid_action(rules, state, role, verb, noun) {
 	return false
 }
 
-function dont_snap(rules, state, old_active) {
-	if (is_nobody_active(state.active))
-		return true
-	if (is_multi_active(old_active) && is_multi_active(state.active))
-		return true
-	if (!is_changed_active(old_active, state.active))
-		return true
+function do_snap(rules, state, old_active) {
+	var new_active = state.active
+	if (is_nobody_active(new_active))
+		return false
 	if (rules.dont_snap && rules.dont_snap(state))
-		return true
+		return false
+	if (is_multi_active(new_active)) {
+		if (!is_multi_active(old_active))
+			return true
+		if (new_active.length > old_active.length)
+			return true
+	} else {
+		if (is_multi_active(old_active))
+			return true
+		if (old_active !== new_active)
+			return true
+	}
 	return false
 }
 
@@ -231,9 +235,9 @@ function patch_game(game_id, {validate_actions=true, save_snaps=true, delete_und
 			item.log_hash = fnv1a_log(state.log)
 			item.state = snapshot(state)
 			item.checksum = fnv1a(item.state)
-			if (!dont_snap(rules, state, old_active))
+			if (do_snap(rules, state, old_active))
 				item.snap_id = ++snap_id
-			old_active = state.active
+			old_active = copy_active(state.active)
 
 			if (item.action !== "undo" && item.log_length < last_log_length) {
 				for (let k = 0; k < i; ++k) {

@@ -4176,16 +4176,16 @@ function is_role_active(active, role) {
 	return active === role || active === "Both" || active.includes(role)
 }
 
+function copy_active(active) {
+	return Array.isArray(active) ? active.slice() : active
+}
+
 function is_nobody_active(active) {
 	return active === "None" || active === null
 }
 
 function is_multi_active(active) {
-	if (!active)
-		return false
-	if (Array.isArray(active))
-		return true
-	return active === "Both" || active.includes(",")
+	return Array.isArray(active)
 }
 
 function is_changed_active(old_active, new_active) {
@@ -4290,15 +4290,23 @@ function put_replay(game_id, role, action, args) {
 	return SQL_INSERT_REPLAY.get(game_id, game_id, role, action, args)
 }
 
-function dont_snap(rules, state, old_active) {
-	if (is_nobody_active(state.active))
-		return true
-	if (is_multi_active(old_active) && is_multi_active(state.active))
-		return true
-	if (!is_changed_active(old_active, state.active))
-		return true
+function do_snap(rules, state, old_active) {
+	var new_active = state.active
+	if (is_nobody_active(new_active))
+		return false
 	if (rules.dont_snap && rules.dont_snap(state))
-		return true
+		return false
+	if (is_multi_active(new_active)) {
+		if (!is_multi_active(old_active))
+			return true
+		if (new_active.length > old_active.length)
+			return true
+	} else {
+		if (is_multi_active(old_active))
+			return true
+		if (old_active !== new_active)
+			return true
+	}
 	return false
 }
 
@@ -4344,7 +4352,7 @@ function put_new_state(title_id, game_id, state, old_active, role, action, args,
 		if (is_rollback)
 			delete_snaps_after_rollback(game_id, state.log.length)
 
-		if (!dont_snap(RULES[title_id], state, old_active))
+		if (do_snap(RULES[title_id], state, old_active))
 			put_snap(game_id, replay_id, state)
 
 		SQL_INSERT_GAME_STATE.run(game_id, JSON.stringify(state))
@@ -4419,7 +4427,7 @@ function on_action(socket, action, args, cookie) {
 	try {
 		let state = get_game_state(socket.game_id)
 		let old_log_length = state.log.length
-		let old_active = String(state.active)
+		let old_active = copy_active(state.active)
 		let role = socket.role
 
 		game_cookies[socket.game_id][socket.role] ++
@@ -4474,7 +4482,7 @@ function get_resign_result(game, losers) {
 function do_resign(game_id, role, replay_action, message) {
 	let game = SQL_SELECT_GAME.get(game_id)
 	let state = get_game_state(game_id)
-	let old_active = String(state.active)
+	let old_active = copy_active(state.active)
 
 	let result = get_resign_result(game, role)
 
