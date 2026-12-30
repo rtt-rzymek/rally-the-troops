@@ -15,8 +15,8 @@ In order to simplify rules creation, there is a shared library of code that
 does some of the work and provides a structured approach to handling control
 flow through the game.
 
-A copy of this code can be found in the server repository in
-[public/common/framework.js](https://git.rally-the-troops.com/common/server/tree/public/common/framework.js)
+A copy of this code can be found in the module template repository in
+[library.js](https://git.rally-the-troops.com/common/template/tree/library.js)
 
 This framework.js file provides implementations of all of the necessary exports,
 a game state management system, random number generator, undo handling, and
@@ -32,7 +32,7 @@ Include a copy of this file at the end of rules.js to get started!
 The framework uses several global variables that must be defined near the top of the file.
 
 
-	var G, L, R, V
+	var G, L, A, R, V
 
 You also need to define the states and procedures table.
 
@@ -56,7 +56,7 @@ If there are multiple scenarios, define them in a list:
 
 ## Globals
 
-The framework uses four main global variables.
+The rules runtime library uses five main global variables.
 
 ### R - who are you?
 
@@ -74,23 +74,27 @@ There are several properties here that are special!
 	G.seed		// random number generator state
 	G.log		// game log text
 	G.undo		// undo stack
-	G.active	// currently active role (or roles)
+	G.active	// currently active role (or roles) for meta-site
 
 Add to G any data you need to represent the game board state.
 
-The G.L, G.seed, G.log, and G.undo properties are automatically managed; you should never need to touch these.
-
-The G.active is used to indicate whose turn it is to take an action.
-It can be set to a single role index, or an array of multiple roles.
-
-	G.active = R_WHITE
-	G.active = [ R_WHITE, R_BLACK ]
+The G.L, G.seed, G.log, G.undo, and G.active properties are automatically managed; you should never need to touch these.
 
 ###  L - the (local) game state
 
 There is a local scope for storing data that is only used by a particular state.
 This local scope has reserved properties ("P", "I", and "L") that you must not touch!
 These properties are used to track the execution of scripts and where to go next.
+
+### A - the active player
+
+The A alias is used to indicate whose turn it is to take an action.
+This is actually tracked inside the local L game state.
+It can be set to a single role index, or an array of multiple roles,
+but you must set it via function call rather than assigning directly.
+
+	active(R_WHITE)
+	active([ R_WHITE, R_BLACK ])
 
 ### V - the view object
 
@@ -104,9 +108,8 @@ You must provide the on_setup function to setup the game with the initial board 
 At the end of the function you must transition to the first game state by invoking call.
 
 	function on_setup(scenario, options) {
-		G.active = R_WHITE
 		G.pieces = [ ... ]
-		call("main")
+		call_active(R_WHITE, "main")
 	}
 
 ## View
@@ -316,15 +319,11 @@ where it left off when the called state ends. You can also recursively call othe
 		for G.year in 1 to 7 {
 			call deal_cards
 			for G.round in 1 to 5 {
-				set G.active [ R_ENGLAND, R_SCOTLAND ]
-				call choose_cards
+				call_simul choose_cards
 				call reveal_cards
-				set G.active G.p1
-				call movement_phase
-				set G.active G.p2
-				call movement_phase
-				set G.active G.p1
-				call combat_phase
+				call_active G.p1 movement_phase
+				call_active G.p2 movement_phase
+				call_active G.p1 combat_phase
 			}
 			call winter_phase
 		}
@@ -393,7 +392,6 @@ To generate a new random integer between 0 and range (exclusive):
 
 	function random(range)
 
-
 To shuffle an array (for example a deck of cards):
 
 	function shuffle(list)
@@ -428,5 +426,5 @@ Whenever the active player changes, the undo stack is automatically cleared.
 The framework also includes a library of useful functions to work
 with sorted sets, maps, etc.
 
-See the [utility library](library) for how to use these.
+See the [utility library](library.md) for how to use these.
 

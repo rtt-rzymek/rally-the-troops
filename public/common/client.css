@@ -339,6 +339,7 @@ menu {
 	list-style: none;
 	border: 1px solid black;
 	background-color: white;
+	white-space: nowrap;
 	z-index: 500;
 }
 
@@ -657,7 +658,7 @@ menu li.disabled:hover img {
 
 #chat_text div { margin: 4px 8px; }
 #chat_text .date { font-weight: bold; border-bottom: 2px dotted gray; text-align: center; margin: 0 }
-#chat_text .time { color: dimgray; float: right; }
+#chat_text .time { color: dimgray; float: right; margin-left: 4px; }
 #chat_text .user { padding: 0 8px; border-radius: 8px; margin: 0 2px 0 -8px; }
 #chat_text .message { color: black }
 #chat_text .system .message { font-style: italic; }

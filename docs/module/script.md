@@ -45,8 +45,7 @@ This can be done with the eval command, but using these commands is shorter.
 
 Example:
 
-	set G.active P_ROME
-	set G.active (1 - G.active)
+	set L.count 5
 	incr G.turn
 	decr L.count
 
@@ -82,6 +81,30 @@ Examples:
 	goto combat_phase
 	return L.who
 
+## Active
+
+To change who the active player is.
+
+	active <role>
+
+To transition to both a new active player and state:
+
+	call_active <role> <name> <env>
+	goto_active <role> <name> <env>
+
+And for 2-player games:
+
+	call_opponent <name> <env>
+	goto_opponent <name> <env>
+
+And to jump to a multi-active/simultaneous-acting state where everybody is active:
+
+	call_simul <name> <env>
+	goto_simul <name> <env>
+
+To jump to a multi-active state where only a subset of players are active:
+
+	call_active [PROTESTANT,CATHOLIC] simultaneous_bid
 
 ## Loops
 
@@ -99,13 +122,13 @@ A while loop has full control:
 		incr G.turn
 	}
 
-Iterating over a range with for is easiest:
+Looping over a range with for is easiest:
 
 	for G.turn in 1 to 3 {
 		call turn
 	}
 
-Note that the list expression in a for statement is re-evaluated each iteration!
+Note that the list expression in a for statement is re-evaluated each iteration, so must be constant!
 
 	for G.turn in [1, 2, 3] {
 		call turn
@@ -153,3 +176,57 @@ pass information up the call chain.
 			goto goodbye_cruel_world
 		}
 	`)
+
+## Iterators
+
+You can create an iterator state and loop over it with while_call.
+This sets up an environment in `L.E` for the iterator state to use.
+If the called procedure returns true it executes the block; and
+when it returns false the loop exits.
+
+The L.E iterator environment is a linked list so that loops can be nested.
+
+	while_call <name> <iter-env> <block>
+
+This can be used to create something similar to the old Andean Abyss DSL:
+
+	P.event_57 = script (`
+		while_call choose_piece {
+			prompt: "Replace up to 3 Cartels pieces with Police.",
+			min: 0,
+			max: 3,
+			pp: all_cartels_pieces.filter(
+				p => can_replace_with(piece_space(p), GOVT, POLICE)
+			)
+		} {
+			eval {
+				remove_piece(L.E.p)
+				auto_place_piece(L.E.s, GOVT, POLICE)
+			}
+		}
+	`)
+
+	P.choose_piece = {
+		_begin() {
+			var E = L.L.E
+			if (E.max === 0 || E.pp.length === 0)
+				end(false)
+		},
+		prompt() {
+			var E = L.L.E
+			V.prompt = E.prompt
+			E.pp.forEach(action_piece)
+			if (E.min <= 0)
+				button("skip")
+		},
+		piece(p) {
+			var E = L.L.E
+			set_delete(E.pp, p)
+			--E.max, --E.min, E.p = p, E.s = piece_space(p)
+			end(true)
+		},
+		skip() {
+			end(false)
+		},
+	}
+

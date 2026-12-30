@@ -1,6 +1,10 @@
-# Utility Library
+# Library
 
-The common framework.js file defines many useful functions.
+Part library.js file is a collection of useful reusable functions that are
+not tied to any particular game state management implementation.
+
+The other half of the file contains a [runtime](runtime.md) for building and
+managing the game state and logic.
 
 Some of these are optimized versions of common Javascript functions,
 that are simpler and faster because they do less.
@@ -10,15 +14,26 @@ is remove an item from the array. Splice also creates a new array with the delet
 and returns it; and since we usually don't need that it's better to use the simpler function
 defined here.
 
-Likewise, array_delete_item is faster than using array.filter.
+Likewise, array_delete_item is faster than using array.filter because it works in-place
+and doesn't need to make a copy of the array.
 
 ## Object functions
 
 	function object_copy(original)
 		Make a deep copy of an object without cycles.
 
-
 ## Array functions
+
+	function new_array_iota(first, last)
+		Create a new array filled with sequential integers.
+
+	function new_array_fill(length, value)
+		Create a new array and fill it with a value.
+		If value is a function, it will be called for each
+		element using the index as its single argument.
+
+	function array_count(array, pred)
+		Count number of items where pred(item) returns true.
 
 	function array_delete(array, index)
 		Delete the item at index.
@@ -55,6 +70,12 @@ To use an array as a set this way, we provide these functions.
 	function set_toggle(set, item)
 		Toggle the presence of an item in the set.
 
+	function set_difference(a, b)
+		Return new set with all items in set a and not in set b.
+
+	function set_intersect(a, b)
+		Return new set with all items in set a and in set b.
+
 ## Map functions
 
 Maps (or key/value dictionaries) can also be represented as an array of pairs
@@ -79,6 +100,15 @@ sorted on the key value.
 	function map_for_each(map, fun)
 		Iterate over each entry calling fun(key, value)
 
+	function map_filter(map, pred)
+		Remove entries from map where pred(key, value) returns false.
+
+	function map_count(map, pred)
+		Count number of entries where pred(key, value) returns true.
+
+	function map_some(map, pred)
+		Return true if there exists at least one entry where pred(key, value) returns true.
+
 ## Group By
 
 The Object.groupBy function in standard Javascript is implemented here for both
@@ -87,37 +117,7 @@ Objects and our "arrays as map" representation.
 	function object_group_by(items, callback)
 	function map_group_by(items, callback)
 
-## Game functions
-
-These functions affect the game state.
-
-	function log(s)
-
-View functions:
-
-	function prompt(s)
-	function button(action, enabled = true)
-	function action(action, argument)
-
-State transitions:
-
-	function call_or_goto(pred, name, env)
-	function call(name, env)
-	function goto(name, env)
-	function end(result)
-
-Ending a game:
-
-	function finish(result, message)
-
-## Undo stack handling
-
-	function clear_undo()
-	function push_undo()
-	function pop_undo()
-
 ## Random number generator
 
 	function random(range)
 	function shuffle(list)
-

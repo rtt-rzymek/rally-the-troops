@@ -1375,6 +1375,12 @@ function show_forum_page(req, res, page) {
 	})
 }
 
+function linkify_subject(text) {
+	text = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+	text = text.replace(/\(#(\d+)\)/g, `<a href="/join/$1">#$1</a>`)
+	return text
+}
+
 function linkify_post(text) {
 	text = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 	text = text.replace(/https?:\/\/\S+/g, (match) => {
@@ -1382,6 +1388,7 @@ function linkify_post(text) {
 			return `<a href="${match}"><img src="${match}"></a>`
 		return `<a href="${match}">${match}</a>`
 	})
+	// text = text.replace(/#(\d+)/g, `<a href="/join/$1">#$1</a>`)
 	return text
 }
 
@@ -1399,6 +1406,7 @@ app.get("/forum/thread/:thread_id", function (req, res) {
 	let posts = FORUM_LIST_POSTS.all(thread_id)
 	if (!thread)
 		return res.status(404).send("Invalid thread ID.")
+	thread.html_subject = linkify_subject(thread.subject)
 	for (let i = 0; i < posts.length; ++i) {
 		posts[i].body = linkify_post(posts[i].body)
 		posts[i].edited = posts[i].mtime !== posts[i].ctime
@@ -1451,6 +1459,30 @@ app.post("/forum/post", must_be_verified, function (req, res) {
 	let body = req.body.body
 	if (subject.length === 0)
 		subject = "Untitled"
+	let thread_id = FORUM_NEW_THREAD.run(user_id, subject).lastInsertRowid
+	FORUM_NEW_POST.run(thread_id, user_id, body, 0)
+	res.redirect("/forum/thread/" + thread_id)
+})
+
+app.get("/forum/post-bug/:game_id", must_be_verified, function (req, res) {
+	var game_id = parseInt(req.params.game_id)
+	if (!game_id)
+		return res.redirect("/forum/post")
+	var title_id = SQL_SELECT_GAME_TITLE.get(game_id)
+	if (!title_id)
+		return res.redirect("/forum/post")
+	res.render("forum_post_bug.pug", { title_id, game_id })
+})
+
+app.post("/forum/post-bug", must_be_verified, function (req, res) {
+	let user_id = req.user.user_id
+	let game_id = parseInt(req.body.game_id)
+	let subject = req.body.subject.trim()
+	let body = req.body.body
+	let title_name = TITLE_NAME[SQL_SELECT_GAME_TITLE.get(game_id)]
+	if (subject.length === 0)
+		subject = "Bug report"
+	subject = title_name + ": " + subject + " (#" + game_id + ")"
 	let thread_id = FORUM_NEW_THREAD.run(user_id, subject).lastInsertRowid
 	FORUM_NEW_POST.run(thread_id, user_id, body, 0)
 	res.redirect("/forum/thread/" + thread_id)
@@ -2428,6 +2460,7 @@ app.get("/join/:game_id", must_be_logged_in, function (req, res) {
 		may_start: user_may_start(req.user, game, players),
 		may_delete: user_may_delete(req.user, game, players),
 		may_rewind: user_may_rewind(req.user, game, players),
+		may_debug: may_debug_game(req.user, game),
 		rewind
 	})
 })
@@ -2610,19 +2643,15 @@ function start_game(game) {
 }
 
 function may_debug_game(user, game) {
-	if (game.status < 1)
-		return false
-	if (game.status > 1)
-		return true
 	return user && (user.is_admin || SQL_SELECT_USER_MAY_DEBUG.get(user.user_id, game.title_id))
 }
 
 app.get("/api/replay/:game_id", must_be_logged_in, function (req, res) {
 	let game_id = req.params.game_id | 0
 	let game = SQL_SELECT_GAME.get(game_id)
-	if (!game)
+	if (!game || game.status < 1)
 		return res.status(404).send("Invalid game ID.")
-	if (!may_debug_game(req.user, game))
+	if (game.status === 1 && !may_debug_game(req.user, game))
 		return res.status(401).send("Not authorized to debug.")
 	res.setHeader("Content-Disposition", `attachment; filename="replay-${game_id}.json"`)
 	if (ENABLE_ARCHIVE) {
@@ -2635,9 +2664,9 @@ app.get("/api/replay/:game_id", must_be_logged_in, function (req, res) {
 app.get("/api/export/:game_id", must_be_logged_in, function (req, res) {
 	let game_id = req.params.game_id | 0
 	let game = SQL_SELECT_GAME.get(game_id)
-	if (!game)
+	if (!game || game.status < 1)
 		return res.status(404).send("Invalid game ID.")
-	if (!may_debug_game(req.user, game))
+	if (game.status === 1 && !may_debug_game(req.user, game))
 		return res.status(401).send("Not authorized to debug.")
 	res.setHeader("Content-Disposition", `attachment; filename="${game.title_id}-${game_id}.json"`)
 	if (ENABLE_ARCHIVE) {
@@ -4131,7 +4160,7 @@ function preview_match_incidence(v, rounds) {
 	var i, k, m
 	var incidence = []
 	for (i = 0; i < v; ++i)
-		incidence[i] = new Array(v).fill(0)
+		incidence[i] = Array(v).fill(0)
 	for (m of rounds.flat()) {
 		for (i = 0; i < m.length; ++i) {
 			for (k = i+1; k < m.length; ++k) {
@@ -4146,7 +4175,7 @@ function preview_match_incidence(v, rounds) {
 function preview_match_concurrency(v, rounds) {
 	var concurrency = []
 	for (var r of rounds) {
-		var row = new Array(v).fill(0)
+		var row = Array(v).fill(0)
 		for (var m of r)
 			for (var p of m)
 				row[p]++
@@ -4159,7 +4188,7 @@ function preview_match_repeats(v, k, rounds) {
 	var i, m
 	var repeats = []
 	for (i = 0; i < k; ++i)
-		repeats[i] = new Array(v).fill(0)
+		repeats[i] = Array(v).fill(0)
 	for (m of rounds.flat())
 		for (i = 0; i < m.length; ++i)
 			repeats[i][m[i]]++
@@ -4173,8 +4202,8 @@ app.get("/tm/edit/:seed_name", must_be_administrator, function (req, res) {
 		return res.status(404).send("Tournament seed not found.")
 	var preview, number_preview, incidence, concurrency, repeats
 	try {
-		number_preview = make_rounds(seed, new Array(seed.pool_size).fill(0).map((_,i)=>i))
-		preview = make_rounds(seed, new Array(seed.pool_size).fill(0).map((_,i)=>String.fromCharCode(65+i)))
+		number_preview = make_rounds(seed, Array(seed.pool_size).fill(0).map((_,i)=>i))
+		preview = make_rounds(seed, Array(seed.pool_size).fill(0).map((_,i)=>String.fromCharCode(65+i)))
 		var n = preview.flat().flat().join("").match(/A/g).length
 		if (n !== seed.match_count)
 			throw new Error("match count mismatch (should be " + n + ")")
@@ -4212,16 +4241,16 @@ function is_role_active(active, role) {
 	return active === role || active === "Both" || active.includes(role)
 }
 
+function copy_active(active) {
+	return Array.isArray(active) ? active.slice() : active
+}
+
 function is_nobody_active(active) {
 	return active === "None" || active === null
 }
 
 function is_multi_active(active) {
-	if (!active)
-		return false
-	if (Array.isArray(active))
-		return true
-	return active === "Both" || active.includes(",")
+	return Array.isArray(active)
 }
 
 function is_changed_active(old_active, new_active) {
@@ -4326,15 +4355,23 @@ function put_replay(game_id, role, action, args) {
 	return SQL_INSERT_REPLAY.get(game_id, game_id, role, action, args)
 }
 
-function dont_snap(rules, state, old_active) {
-	if (is_nobody_active(state.active))
-		return true
-	if (is_multi_active(old_active) && is_multi_active(state.active))
-		return true
-	if (!is_changed_active(old_active, state.active))
-		return true
+function do_snap(rules, state, old_active) {
+	var new_active = state.active
+	if (is_nobody_active(new_active))
+		return false
 	if (rules.dont_snap && rules.dont_snap(state))
-		return true
+		return false
+	if (is_multi_active(new_active)) {
+		if (!is_multi_active(old_active))
+			return true
+		if (new_active.length > old_active.length)
+			return true
+	} else {
+		if (is_multi_active(old_active))
+			return true
+		if (old_active !== new_active)
+			return true
+	}
 	return false
 }
 
@@ -4380,11 +4417,7 @@ function put_new_state(title_id, game_id, state, old_active, role, action, args,
 		if (is_rollback)
 			delete_snaps_after_rollback(game_id, state.log.length)
 
-		if (game_clients[game_id])
-			for (let other of game_clients[game_id])
-				send_state(other, state)
-
-		if (!dont_snap(RULES[title_id], state, old_active))
+		if (do_snap(RULES[title_id], state, old_active))
 			put_snap(game_id, replay_id, state)
 
 		SQL_INSERT_GAME_STATE.run(game_id, JSON.stringify(state))
@@ -4409,6 +4442,10 @@ function put_new_state(title_id, game_id, state, old_active, role, action, args,
 			send_game_finished_notification_to_offline_users(game_id, state.result)
 		else
 			send_your_turn_notification_to_offline_users(game_id, old_active, state.active)
+
+		if (game_clients[game_id])
+			for (let other of game_clients[game_id])
+				send_state(other, state)
 
 		SQL_COMMIT.run()
 	} finally {
@@ -4455,7 +4492,7 @@ function on_action(socket, action, args, cookie) {
 	try {
 		let state = get_game_state(socket.game_id)
 		let old_log_length = state.log.length
-		let old_active = String(state.active)
+		let old_active = copy_active(state.active)
 		let role = socket.role
 
 		game_cookies[socket.game_id][socket.role] ++
@@ -4510,7 +4547,7 @@ function get_resign_result(game, losers) {
 function do_resign(game_id, role, replay_action, message) {
 	let game = SQL_SELECT_GAME.get(game_id)
 	let state = get_game_state(game_id)
-	let old_active = String(state.active)
+	let old_active = copy_active(state.active)
 
 	let result = get_resign_result(game, role)
 

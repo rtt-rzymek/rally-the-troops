@@ -1,0 +1,48 @@
+//- vim:ts=4:sw=4:
+extends layout
+
+block head
+	title New Thread
+	style.
+		input, textarea { width: min(45rem,100%) }
+	script.
+		function next(event,sel) {
+			if (event.keyCode === 13) {
+				document.querySelector(sel).focus()
+				return false
+			}
+			return true
+		}
+
+block body
+	h1 Bug Report
+	if flash
+		p.error= flash
+	form(method="post" action="/forum/post-bug")
+		input(name="game_id" type="hidden" value=game_id)
+		p #{TITLE_NAME[title_id]} ##{game_id}
+		p Summary:
+			br
+			input(
+				type="text"
+				name="subject"
+				size=80
+				maxlength=80
+				required
+				pattern=".*\\S+.*"
+				autofocus
+				onkeypress="return next(event,'textarea')"
+				value=subject
+			)
+		p Details:
+			br
+			textarea(
+				name="body"
+				rows=20
+				cols=80
+				maxlength=32000
+				required
+				placeholder="What happened? What did you expect to happen? Which replay move number? Etc..."
+			)= body
+		p
+			button(type="submit") Submit

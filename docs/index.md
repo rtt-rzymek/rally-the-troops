@@ -25,9 +25,11 @@ server instance and how to create new modules.
 ## Module implementation
 
 * [General tips and where to start](module/guide.md)
-* [Rules framework](module/rules.md)
+* Rules framework
+	* [Rules](module/rules.md)
+	* [Library](module/library.md)
+	* [Runtime](module/runtime.md)
 	* [Script syntax](module/script.md)
-	* [Utility library](module/library.md)
 * [Create the user interface](module/world.md)
 * Prepare the art assets (todo)
 * [Test with the Fuzzer](module/fuzzer.md)

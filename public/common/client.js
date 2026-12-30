@@ -1048,6 +1048,8 @@ function send_action(verb, noun, extra) {
 }
 
 function confirm_send_action(verb, noun, message) {
+	if (typeof message === "function")
+		message = message()
 	if (window.confirm(message))
 		send_action(verb, noun)
 }
@@ -1155,15 +1157,28 @@ function close_toolbar_menus(self) {
 			node.removeAttribute("open")
 }
 
-/* close menu if opening another */
-for (let node of document.querySelectorAll("#toolbar > details")) {
-	node.onclick = function () { close_toolbar_menus(node) }
-}
+window.addEventListener("load", function () {
+	for (let node of document.querySelectorAll("#toolbar > details")) {
+		/* close other menus when opening this one */
+		node.onclick = function () { close_toolbar_menus(node) }
 
-/* close menu after selecting something */
-for (let node of document.querySelectorAll("#toolbar > details > menu")) {
-	node.onclick = function () { close_toolbar_menus(null) }
-}
+		/* clamp menu to fit inside the window if it's far to the right */
+		node.ontoggle = function () {
+			if (node.open) {
+				let menu = node.querySelector("menu")
+				if (node.offsetLeft + menu.offsetWidth > window.innerWidth)
+					menu.style.right = "0px"
+				else
+					menu.style.right = null
+			}
+		}
+	}
+
+	/* close menu after selecting something */
+	for (let node of document.querySelectorAll("#toolbar > details > menu")) {
+		node.onclick = function () { close_toolbar_menus(null) }
+	}
+})
 
 /* click anywhere else than menu to close it */
 window.addEventListener("mousedown", function (evt) {
