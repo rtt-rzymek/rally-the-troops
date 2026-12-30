@@ -5067,3 +5067,10 @@ app.get("/stats/title/:title_id", must_be_administrator, function (req, res) {
 		return res.status(404).send("Invalid title.")
 	}
 })
+
+/*
+ * LOCAL EXTENSIONS (optional, not part of this repository)
+ */
+
+if (fs.existsSync(__dirname + "/local.js"))
+	require("./local.js")({ app, db, must_be_logged_in })
